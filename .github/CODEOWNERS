@@ -1,0 +1,5 @@
+# 리뷰어를 자동으로 붙인다. 한 줄에 한 명(seams/check-scope.mjs --owners가 본다).
+# GitHub 아이디를 받으면 아래 줄의 주석을 풀고 아이디를 적는다. 아이디가 틀리면 GitHub이 파일 전체를 무시한다.
+# 담당은 문서 레포의 docs/OWNERS.md와 스토리 파일 넷째 줄에 있다.
+# /src/        @아이디
+# /training/   @아이디

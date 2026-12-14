@@ -1,0 +1,9 @@
+# 줄바꿈은 LF로 올린다. Windows에서 받은 .sh가 CRLF면 컨테이너 안에서 돌지 않는다.
+* text=auto eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.jar binary
+*.png binary
+*.jpg binary
+*.ico binary
