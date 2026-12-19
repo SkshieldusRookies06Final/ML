@@ -4,11 +4,11 @@
 
 | 폴더 | 무엇 |
 |---|---|
-| `src/ml_service/` | `alerts.new`만 읽고 알림마다 정탐 확률(`ml_probability`)을 PostgreSQL 알림 행에 쓴다 (DB 계정 `ml_service`) |
+| `src/ml_service/` | `alerts.new`를 읽어 알림마다 정탐 확률(`ml_probability`)을 계산하고 알림 서비스 내부 API로 넘긴다 (ADR-172) |
 | `training/` | 로컬 학습 — 공개 데이터로 먼저 학습하고 우리 알림과 요원 판정으로 다시 맞춘다 |
 | `tests/` | 시험 |
 
-클러스터에는 계산하는 파드만 올린다. 모델 종류와 Python 버전은 미정이다 — ML 담당이 정한다(문서 레포 [`docs/spec/G-36_MLProbability.md`](https://github.com/SkshieldusRookies06Final/Document/blob/main/docs/spec/G-36_MLProbability.md)).
+클러스터에는 계산하는 파드만 올린다. 모델은 LightGBM, 런타임은 Python 3.12를 쓴다(문서 레포 [`docs/spec/G-36_MLProbability.md`](https://github.com/SkshieldusRookies06Final/Document/blob/main/docs/spec/G-36_MLProbability.md)).
 
 ## 처음 받았을 때
 1. 같은 폴더에 `Document`와 이 레포를 나란히 받는다 — `폴더/Document` · `폴더/ml`.
