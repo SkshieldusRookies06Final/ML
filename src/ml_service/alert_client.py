@@ -1,19 +1,26 @@
-"""G-36 알림 서비스 내부 API 클라이언트 초안 (G36-T-001 · G36-T-002).
+"""G-36 알림 서비스 내부 API 클라이언트 (G36-T-001 · G36-T-002).
 
 기준 명세: Document main e6d36ee (ADR-172, G-36_MLProbability.md)
 - ML 서비스는 DB에 직접 쓰지 않고, detection_id와 ml_probability만 알림 서비스 내부 API로 넘긴다.
 - 행이 아직 없다는 응답(404 / RowNotFoundError)이면 ml_row_retry_interval_seconds(기본 1초) 간격으로
   ml_row_retry_max(기본 10번) 다시 부른다. 그래도 없으면 Warn 로그를 남기고 False를 반환해 넘어간다.
-- 실제 API 경로·모양은 G-07 담당(윤동호) 확정 전까지 FakeAlertClient 또는 urllib 기반 초안으로 사용한다.
+- 실제 API 경로·메서드는 G-07 확정 시 path_template / method 설정값 1줄만 맞추면 된다.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from typing import Callable, Protocol
 
 logger = logging.getLogger(__name__)
+
+DEFAULT_PATH_TEMPLATE = "/internal/alerts/{detection_id}/ml-probability"
+DEFAULT_HTTP_METHOD = "PATCH"
 
 
 class RowNotFoundError(Exception):
@@ -26,6 +33,58 @@ class AlertServiceClient(Protocol):
     def save_probability(self, detection_id: str, ml_probability: float | None) -> None:
         """확률 1건을 저장 요청한다. 행이 없으면 RowNotFoundError를 던진다."""
         ...
+
+
+class HttpAlertClient:
+    """Python 표준 라이브러리(urllib) 기반 알림 서비스 내부 API 클라이언트."""
+
+    def __init__(
+        self,
+        base_url: str,
+        *,
+        path_template: str = DEFAULT_PATH_TEMPLATE,
+        method: str = DEFAULT_HTTP_METHOD,
+        timeout_seconds: float = 5.0,
+        auth_token: str | None = None,
+    ) -> None:
+        if not base_url or not base_url.strip():
+            raise ValueError("base_url은 비어 있을 수 없습니다.")
+        self.base_url = base_url.rstrip("/")
+        self.path_template = path_template
+        self.method = method.upper()
+        self.timeout_seconds = timeout_seconds
+        self.auth_token = auth_token
+
+    def build_url(self, detection_id: str) -> str:
+        safe_id = urllib.parse.quote(str(detection_id), safe="")
+        path = self.path_template.format(detection_id=safe_id)
+        if not path.startswith("/"):
+            path = "/" + path
+        return f"{self.base_url}{path}"
+
+    def save_probability(self, detection_id: str, ml_probability: float | None) -> None:
+        url = self.build_url(detection_id)
+        payload = json.dumps({"ml_probability": ml_probability}).encode("utf-8")
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+        if self.auth_token:
+            headers["Authorization"] = f"Bearer {self.auth_token}"
+
+        req = urllib.request.Request(url, data=payload, headers=headers, method=self.method)
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
+                status = getattr(resp, "status", 200)
+                if 200 <= status < 300:
+                    return
+                raise RuntimeError(f"예상치 못한 HTTP 응답 코드: {status}")
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                raise RowNotFoundError(f"alert row not found: {detection_id}") from exc
+            raise RuntimeError(f"알림 서비스 HTTP 오류 ({exc.code}): {url}") from exc
+        except urllib.error.URLError as exc:
+            raise ConnectionError(f"알림 서비스 연결 실패: {exc.reason}") from exc
 
 
 def send_probability_with_retry(

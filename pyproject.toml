@@ -7,9 +7,9 @@ name = "ml-service"
 version = "0.0.0"
 description = "알림의 정탐 확률 계산"
 requires-python = ">=3.12,<3.13"
-# model_bundle.joblib 역직렬화 호환성을 위해 학습·검증 환경과 동일한 버전으로 고정.
-# Kafka 소비자·HTTP 클라이언트·DB 드라이버는 G-36 입력 방식 및 내부 API 확정 후 추가한다.
+# model_bundle.joblib 역직렬화 호환성과 재현성을 위해 패키지 버전을 고정한다.
 dependencies = [
+    "confluent-kafka==2.16.2",
     "joblib==1.4.2",
     "lightgbm==4.7.0",
     "numpy==1.26.4",
@@ -21,6 +21,9 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest==7.4.4",
+]
+export = [
+    "psycopg2-binary==2.9.10",
 ]
 
 [tool.setuptools.packages.find]
