@@ -4,7 +4,7 @@
 
 | 폴더 | 무엇 |
 |---|---|
-| `src/ml_service/` | `alerts.new`를 읽어 알림마다 정탐 확률(`ml_probability`)을 계산하고 알림 서비스 내부 API로 넘긴다 (ADR-172) |
+| `src/ml_service/` | 클러스터 안 계산 API(`POST /predict`, `http://ml-service:8000`)로 알림의 정탐 확률(`probability`)을 계산해 돌려준다 (ADR-177 · ADR-178) |
 | `training/` | 로컬 학습 — 공개 데이터로 먼저 학습하고 우리 알림과 요원 판정으로 다시 맞춘다 |
 | `tests/` | 시험 |
 

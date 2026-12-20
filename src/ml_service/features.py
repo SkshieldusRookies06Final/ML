@@ -43,7 +43,9 @@ def _safe_unquote(text: str) -> str:
         return text
 
 
-def _extract_texts_and_numeric(df: pd.DataFrame, max_chars: int = 1000) -> tuple[list[str], np.ndarray]:
+def _extract_texts_and_numeric(
+    df: pd.DataFrame, max_chars: int = 1000, max_raw_chars: int = 16384
+) -> tuple[list[str], np.ndarray]:
     """Build decoded request strings and structural/lexical features strictly from method, uri, and args."""
     texts: list[str] = []
     rows: list[list[float]] = []
@@ -52,8 +54,8 @@ def _extract_texts_and_numeric(df: pd.DataFrame, max_chars: int = 1000) -> tuple
         df["uri"].fillna(""),
         df["args"].fillna(""),
     ):
-        raw_uri = str(uri)
-        raw_args = str(args)
+        raw_uri = str(uri)[:max_raw_chars]
+        raw_args = str(args)[:max_raw_chars]
         decoded_uri = _safe_unquote(raw_uri)
         decoded_args = _safe_unquote(raw_args)
         full = f"{decoded_uri}?{decoded_args}" if decoded_args else decoded_uri

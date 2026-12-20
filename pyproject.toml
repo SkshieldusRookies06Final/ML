@@ -5,21 +5,23 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ml-service"
 version = "0.0.0"
-description = "알림의 정탐 확률 계산"
+description = "알림의 정탐 확률 계산 API (POST /predict)"
 requires-python = ">=3.12,<3.13"
 # model_bundle.joblib 역직렬화 호환성과 재현성을 위해 패키지 버전을 고정한다.
 dependencies = [
-    "confluent-kafka==2.16.2",
+    "fastapi==0.115.6",
     "joblib==1.4.2",
     "lightgbm==4.7.0",
     "numpy==1.26.4",
     "pandas==2.2.2",
     "scikit-learn==1.5.1",
     "scipy==1.13.1",
+    "uvicorn==0.34.0",
 ]
 
 [project.optional-dependencies]
 dev = [
+    "httpx==0.28.1",
     "pytest==7.4.4",
 ]
 export = [
