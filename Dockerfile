@@ -8,6 +8,7 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
+    OMP_NUM_THREADS=1 \
     MODEL_PATH=/app/models/model_bundle.joblib \
     ML_HOST=0.0.0.0 \
     ML_PORT=8000
