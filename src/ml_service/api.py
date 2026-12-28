@@ -56,7 +56,9 @@ def create_app(scorer: ProbabilityScorer) -> FastAPI:
 
         try:
             payload: Any = json.loads(text)
-        except json.JSONDecodeError as exc:
+        except (ValueError, RecursionError) as exc:
+            # JSONDecodeError(ValueError의 하위) 말고도 너무 긴 숫자는 ValueError,
+            # 너무 깊은 중첩은 RecursionError가 난다. 모두 읽을 수 없는 본문으로 본다
             logger.warning("깨진 JSON 요청 — 400 반환 (error=%s)", exc)
             return JSONResponse(status_code=400, content={"detail": "invalid json"})
 

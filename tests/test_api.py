@@ -113,6 +113,29 @@ def test_predict_bad_requests_do_not_crash_service(caplog):
     assert any(rec.levelno == logging.WARNING for rec in caplog.records)
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"[" * 100_000,
+        b'{"engine":"simple","n":' + b"9" * 5_000 + b"}",
+    ],
+    ids=["too-deep", "too-long-number"],
+)
+def test_predict_unreadable_json_returns_400_and_stays_alive(body, caplog):
+    """G36-T-002: JSONDecodeError가 아닌 오류로 못 읽는 본문도 400과 Warn 로그로 넘긴다."""
+    scorer = StubScorer(value=0.5)
+    client = TestClient(create_app(scorer), raise_server_exceptions=False)
+
+    with caplog.at_level(logging.WARNING, logger="ml_service.api"):
+        r_bad = client.post("/predict", content=body)
+    r_ok = client.post("/predict", json=SAMPLE_ALERT_MESSAGE)
+
+    assert r_bad.status_code == 400
+    assert any(rec.levelno == logging.WARNING for rec in caplog.records)
+    assert r_ok.status_code == 200
+    assert len(scorer.calls) == 1
+
+
 @pytest.mark.parametrize("bad_prob", [math.nan, math.inf, -math.inf, -0.01, 1.01, "0.5"])
 def test_predict_returns_500_without_clipping_on_invalid_probability(bad_prob, caplog):
     client = TestClient(create_app(StubScorer(value=bad_prob)))
