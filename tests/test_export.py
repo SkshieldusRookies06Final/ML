@@ -14,6 +14,7 @@ from ml_service.export_training_data import (
     fetch_rows,
     get_db_password,
     main as export_main,
+    mask_url_query,
 )
 
 IP = "203.0.113.7"
@@ -150,6 +151,33 @@ def test_export_fills_request_from_source_event(tmp_path):
         ("FALSE_POSITIVE", "POST", "/ok", None),
     ]
     assert IP not in text  # 출발지 주소는 학습 파일에 남기지 않는다
+
+
+@pytest.mark.parametrize(
+    ("query", "masked"),
+    [
+        # 첫 줄은 탐지 엔진(G-06) DetectEmitSpec과 같은 입력과 결과다
+        ("q=apple&password=s3cret&Access-Token=abc&email=a@b.c&page=2",
+         "q=apple&password=***&Access-Token=***&email=***&page=2"),
+        ("passwd=1&pwd=1&token=1&refresh_token=1", "passwd=***&pwd=***&token=***&refresh_token=***"),
+        ("api_key=1&secret=1&session=1&session_id=1", "api_key=***&secret=***&session=***&session_id=***"),
+        ("?pwd=a=b&&x", "?pwd=***&&x"),
+        ("tokens=1&token&=1&pass%77ord=1", "tokens=1&token&=1&pass%77ord=1"),
+        ("password=***", "password=***"),
+    ],
+)
+def test_mask_url_query_matches_detect_engine(query, masked):
+    assert mask_url_query(query) == masked
+
+
+def test_export_masks_sensitive_query_values(tmp_path):
+    events = [{"event_id": "e-1", "http_method": "GET", "url_path": "/login", "url_query": "id=1&password=s3cret"}]
+    out_path, kept, _ = export_records_to_jsonl([make_alert("e-1")], [make_line()], tmp_path, events=events)
+
+    assert kept == 1
+    text = out_path.read_text(encoding="utf-8")
+    assert json.loads(text)["url_query"] == "id=1&password=***"
+    assert "s3cret" not in text
 
 
 def test_get_db_password_requires_env(monkeypatch):

@@ -5,7 +5,7 @@
   검증 데이터의 어느 줄과도 맞지 않는 알림(개발용 시험의 알림인지 알 수 없다).
 - 알림과 검증 데이터 줄은 G-21 명세 "맞추는 법"(규칙 · 대상 · 시각)으로 맞춘다.
 - 알림에는 웹 요청 내용이 없다. 원본 이벤트(정규화 로그) JSONL을 주면 02-3_Alert.md의 detection_id
-  계산식으로 원본을 찾아 메서드 · 주소 · 쿼리를 채운다.
+  계산식으로 원본을 찾아 메서드 · 주소 · 쿼리를 채운다. 쿼리의 민감한 값은 알림과 같게 ***로 가린다(G-06 명세).
 - 결과: ml_export_YYYYMMDD.jsonl. 원본 이벤트가 7일 뒤 지워지기 전에 매일 한 번 사람이 돌린다.
 """
 
@@ -24,6 +24,12 @@ EXPORTED_VERDICTS = {"TRUE_POSITIVE", "FALSE_POSITIVE"}
 DEV_PURPOSE = "dev"
 GT_MARGIN = timedelta(seconds=60)  # G-21 gt_margin_seconds
 WEB_FIELDS = ("http_method", "url_path", "url_query")
+# G-06 명세의 가리는 키에서 _ · -를 지운 것. 탐지 엔진 maskUrlQuery의 목록과 같아야 한다.
+SENSITIVE_QUERY_KEYS = frozenset({
+    "password", "passwd", "pwd", "token", "accesstoken", "refreshtoken",
+    "apikey", "secret", "session", "sessionid", "email",
+})
+_JAVA_TRIM = "".join(map(chr, range(33)))  # 탐지 엔진의 trim()이 지우는 글자
 
 # 빼는 규칙은 아래 파이썬 함수 한 곳에만 둔다. SQL은 읽을 범위만 정한다.
 ALERTS_SQL = """
@@ -104,6 +110,20 @@ def find_source_events(
     return found
 
 
+def mask_url_query(query: str) -> str:
+    """탐지 엔진(G-06)이 알림에 싣는 것과 같게 민감한 파라미터의 값만 ***로 가린다.
+
+    원본 이벤트는 가려져 있지 않다. 그대로 학습하면 /predict가 받는 값과 달라진다.
+    """
+    prefix, body = ("?", query[1:]) if query.startswith("?") else ("", query)
+    pairs = []
+    for pair in body.split("&"):
+        key, equals, _ = pair.partition("=")
+        name = key.strip(_JAVA_TRIM).lower().replace("_", "").replace("-", "")
+        pairs.append(f"{key}=***" if equals and name in SENSITIVE_QUERY_KEYS else pair)
+    return prefix + "&".join(pairs)
+
+
 def to_export_item(alert: Mapping[str, Any], event: Mapping[str, Any] | None) -> dict[str, Any]:
     """학습용 JSONL 한 줄을 만든다. 출발지 주소 · 쿠키 · 헤더는 넣지 않는다."""
     item = {
@@ -115,6 +135,8 @@ def to_export_item(alert: Mapping[str, Any], event: Mapping[str, Any] | None) ->
         "verdict": alert["verdict"],
     }
     item.update({name: (event or {}).get(name) for name in WEB_FIELDS})
+    if item["url_query"]:
+        item["url_query"] = mask_url_query(item["url_query"])
     return item
 
 
