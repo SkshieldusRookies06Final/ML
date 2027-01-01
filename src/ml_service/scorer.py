@@ -96,7 +96,7 @@ def load_bundle_with_retry(
 ) -> dict[str, Any]:
     """모델 번들 파일을 max_attempts번까지 다시 읽어 본다.
 
-    모두 실패하면 ERROR 로그를 남기고 ModelLoadError를 던진다(호출 측은 종료하고 오프셋을 넘기지 않는다).
+    모두 실패하면 ERROR 로그를 남기고 ModelLoadError를 던진다(호출 측은 서버 포트를 열지 않고 종료한다).
     """
     if max_attempts < 1:
         raise ValueError("max_attempts는 1 이상이어야 합니다.")

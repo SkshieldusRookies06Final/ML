@@ -6,6 +6,7 @@ import logging
 import math
 import os
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -182,7 +183,9 @@ def test_main_check_mode_succeeds_without_model():
 
 def test_main_exits_nonzero_when_model_missing(monkeypatch, tmp_path):
     monkeypatch.setenv("MODEL_PATH", str(tmp_path / "does_not_exist.joblib"))
-    monkeypatch.setattr(ServiceConfig, "model_load_retry_delay_seconds", 0.0, raising=False)
+    # 기본값은 클래스 속성을 바꿔도 그대로라, 재시도 간격만 0으로 바꾼 설정을 돌려준다
+    cfg = replace(ServiceConfig.from_env(), model_load_retry_delay_seconds=0.0)
+    monkeypatch.setattr(ServiceConfig, "from_env", lambda: cfg)
     assert main([]) == 1
 
 
