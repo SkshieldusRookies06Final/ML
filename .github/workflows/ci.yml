@@ -20,7 +20,7 @@ jobs:
       - name: pytest
         run: |
           if ! ls tests/test_*.py >/dev/null 2>&1; then echo "시험 파일이 아직 없다"; exit 0; fi
-          pip install -e . pytest
+          pip install -e ".[dev]"
           pytest
 
   scope:
